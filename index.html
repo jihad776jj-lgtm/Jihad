@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#050a18" />
+  <title>CashOrbit — Demo Earning Mini App</title>
+
+  <!-- Official Telegram Web Apps SDK -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+  <!-- Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+
+  <!-- Liquid Glass Stylesheet (Replace with your hosted CSS URL in Blogger) -->
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Ambient Background Orbs -->
+  <div class="bg-orb bg-orb-cyan" aria-hidden="true"></div>
+  <div class="bg-orb bg-orb-blue" aria-hidden="true"></div>
+
+  <!-- Loading Screen -->
+  <section id="loading-screen" class="loading-screen" aria-label="Loading CashOrbit">
+    <div class="loading-content">
+      <div class="orbit-loader" aria-hidden="true">
+        <svg class="logo-svg logo-svg-lg" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="coinGradLoad" x1="30" y1="30" x2="90" y2="90" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#FFE57F" />
+              <stop offset="50%" stop-color="#FFD54F" />
+              <stop offset="100%" stop-color="#FF9100" />
+            </linearGradient>
+            <linearGradient id="orbitGradLoad" x1="10" y1="20" x2="110" y2="100" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#00E5FF" />
+              <stop offset="100%" stop-color="#2979FF" />
+            </linearGradient>
+          </defs>
+          <ellipse class="orbit-ring-spin" cx="60" cy="60" rx="50" ry="22" transform="rotate(-24 60 60)" stroke="url(#orbitGradLoad)" stroke-width="3.5" stroke-linecap="round" />
+          <circle cx="60" cy="60" r="28" fill="url(#coinGradLoad)" />
+          <circle cx="60" cy="60" r="22" stroke="#FFF8E1" stroke-opacity="0.45" stroke-width="1.5" />
+          <path d="M67 51.5C64.8 49.5 61.9 48.5 58.8 48.8C53.6 49.3 49.8 53.7 49.8 60C49.8 66.3 53.6 70.7 58.8 71.2C62 71.5 64.9 70.4 67 68.3" stroke="#5D3A00" stroke-width="4" stroke-linecap="round" />
+          <circle class="orbit-dot" cx="105" cy="40" r="4.5" fill="#00E5FF" />
+        </svg>
+      </div>
+      <h1 class="brand-title">Cash<span>Orbit</span></h1>
+      <p class="demo-pill-badge">ZERO-COST DEMO PLATFORM</p>
+      <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="15">
+        <div id="loading-progress-bar" class="progress-fill"></div>
+      </div>
+      <p id="loading-status" class="loading-status">Initializing secure demo session...</p>
+    </div>
+  </section>
+
+  <!-- Maintenance / Suspended Overlay -->
+  <section id="status-overlay" class="status-overlay hidden" role="dialog" aria-modal="true">
+    <div class="glass-card status-overlay-card">
+      <div class="status-icon-wrap">
+        <svg class="icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+        </svg>
+      </div>
+      <h2 id="status-overlay-title">Maintenance Mode</h2>
+      <p id="status-overlay-message">CashOrbit Demo is temporarily paused by the administrator.</p>
+      <button id="btn-retry-status" class="btn btn-primary" type="button">Retry Connection</button>
+    </div>
+  </section>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- Main App Shell -->
+  <div id="app-shell" class="app-shell hidden">
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="header-brand">
+        <svg class="logo-svg logo-svg-sm" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <ellipse cx="60" cy="60" rx="50" ry="22" transform="rotate(-24 60 60)" stroke="#00E5FF" stroke-width="5" />
+          <circle cx="60" cy="60" r="28" fill="#FFD54F" />
+          <path d="M67 51.5C64.8 49.5 61.9 48.5 58.8 48.8C53.6 49.3 49.8 53.7 49.8 60C49.8 66.3 53.6 70.7 58.8 71.2C62 71.5 64.9 70.4 67 68.3" stroke="#5D3A00" stroke-width="4.5" stroke-linecap="round" />
+        </svg>
+        <div>
+          <span class="header-title">CashOrbit</span>
+          <span class="badge-demo">DEMO</span>
+        </div>
+      </div>
+
+      <button id="btn-open-notifications" class="icon-btn" type="button" aria-label="Open notifications">
+        <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+        </svg>
+        <span id="notif-badge" class="notif-badge hidden">0</span>
+      </button>
+    </header>
+
+    <!-- Main Scrollable Content -->
+    <main id="app-main" class="app-main">
+      <!-- ==================== VIEW: HOME ==================== -->
+      <section id="view-home" class="app-view active" aria-label="Home Dashboard">
+        <!-- Announcement Banner -->
+        <div id="home-announcement" class="announcement-banner hidden">
+          <svg class="icon-sm accent-cyan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z" />
+          </svg>
+          <div class="announcement-text">
+            <strong id="announcement-title">Notice</strong>
+            <span id="announcement-body"></span>
+          </div>
+        </div>
+
+        <!-- User Welcome Card -->
+        <div class="glass-card user-welcome-card">
+          <img id="home-avatar" class="avatar-md" src="" alt="User avatar" />
+          <div class="user-welcome-info">
+            <p class="welcome-label">Welcome back,</p>
+            <h2 id="home-username" class="username-title">Demo Explorer</h2>
+            <p class="meta-subtext">TG ID (Unverified Demo): <span id="home-tg-id">N/A</span></p>
+          </div>
+        </div>
+
+        <!-- Hero Balance Card -->
+        <div class="glass-card hero-balance-card">
+          <div class="balance-header">
+            <span class="balance-label">Demo Coin Balance</span>
+            <span class="demo-tag">SIMULATED COINS</span>
+          </div>
+          <div class="balance-amount-row">
+            <svg class="coin-icon-gold" viewBox="0 0 24 24" fill="none">
+              <circle cx="12" cy="12" r="10" fill="#FFD54F" />
+              <circle cx="12" cy="12" r="7.5" stroke="#B26A00" stroke-width="1.3" />
+              <path d="M14.5 9.2a3.4 3.4 0 00-5 2.8 3.4 3.4 0 005 2.8" stroke="#6D3F00" stroke-width="1.8" stroke-linecap="round" />
+            </svg>
+            <span id="home-coin-balance" class="balance-value">0</span>
+          </div>
+          <p class="balance-approx">Illustrative value: <strong id="home-bdt-approx">৳0.00</strong> (Not real money)</p>
+          <div class="hero-actions">
+            <button id="btn-home-watch-ad" class="btn btn-primary btn-glow" type="button">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polygon points="5 3 19 12 5 21 5 3" stroke-linejoin="round" />
+              </svg>
+              <span>Watch Demo Ad</span>
+            </button>
+            <button id="btn-home-wallet" class="btn btn-glass" type="button">
+              <span>Demo Wallet</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Quick Stats Grid -->
+        <div class="stats-grid-3">
+          <div class="glass-card stat-mini-card">
+            <span class="stat-label">Today (Demo)</span>
+            <strong id="home-today-earnings" class="stat-value accent-cyan">0</strong>
+          </div>
+          <div class="glass-card stat-mini-card">
+            <span class="stat-label">Total Demo</span>
+            <strong id="home-total-earnings" class="stat-value accent-gold">0</strong>
+          </div>
+          <div class="glass-card stat-mini-card">
+            <span class="stat-label">Referrals</span>
+            <strong id="home-total-referrals" class="stat-value">0</strong>
+          </div>
+        </div>
+
+        <!-- Daily Bonus Quick Card -->
+        <div class="glass-card feature-card">
+          <div class="feature-card-left">
+            <div class="feature-icon-box gold-box">
+              <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M20 12v10H4V12M2 7h20v5H2V7zm10 15V7m0 0H7.5a2.5 2.5 0 110-5C11 2 12 7 12 7zm0 0h4.5a2.5 2.5 0 100-5C13 2 12 7 12 7z" />
+              </svg>
+            </div>
+            <div>
+              <h3>Daily Demo Bonus</h3>
+              <p id="home-daily-status" class="meta-subtext">Checking availability...</p>
+            </div>
+          </div>
+          <button id="btn-home-daily-claim" class="btn btn-sm btn-gold" type="button">Claim</button>
+        </div>
+
+        <!-- Leaderboard Preview -->
+        <div class="glass-card">
+          <div class="section-header-row">
+            <h3>Top Demo Earners</h3>
+            <button id="btn-home-view-leaderboard" class="text-link-btn" type="button">View All</button>
+          </div>
+          <div id="home-leaderboard-preview" class="preview-list">
+            <p class="empty-hint">Loading leaderboard preview...</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW: EARN ==================== -->
+      <section id="view-earn" class="app-view" aria-label="Earn Demo Coins">
+        <div class="view-title-block">
+          <h2>Earn Demo Coins</h2>
+          <p class="meta-subtext">Demo tasks award simulated coins only. Client checks are for demonstration.</p>
+        </div>
+
+        <!-- Watch Ad (Monetag) Card -->
+        <div class="glass-card task-card">
+          <div class="task-header">
+            <div class="feature-icon-box cyan-box">
+              <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <rect x="2" y="4" width="20" height="16" rx="3" />
+                <polygon points="10 9 16 12 10 15 10 9" fill="currentColor" stroke="none" />
+              </svg>
+            </div>
+            <div class="task-meta">
+              <h3>Watch Ad (Monetag Demo)</h3>
+              <p class="meta-subtext">Display / Demo reward flow without S2S verification</p>
+            </div>
+            <span id="earn-ad-reward-badge" class="reward-pill">+20 Coins</span>
+          </div>
+          <div class="task-footer">
+            <span id="earn-ad-status" class="status-text">Ready to watch</span>
+            <button id="btn-earn-watch-ad" class="btn btn-sm btn-primary" type="button">Watch Ad</button>
+          </div>
+        </div>
+
+        <!-- Daily Bonus Card -->
+        <div class="glass-card task-card">
+          <div class="task-header">
+            <div class="feature-icon-box gold-box">
+              <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <circle cx="12" cy="12" r="9" />
+                <path stroke-linecap="round" d="M12 7v5l3 2" />
+              </svg>
+            </div>
+            <div class="task-meta">
+              <h3>Daily Check-In Bonus</h3>
+              <p class="meta-subtext">Claim once every 24 hours (demo timer)</p>
+            </div>
+            <span id="earn-daily-reward-badge" class="reward-pill">+50 Coins</span>
+          </div>
+          <div class="task-footer">
+            <span id="earn-daily-countdown" class="status-text">Checking...</span>
+            <div class="btn-group-inline">
+              <button id="btn-daily-history" class="btn btn-sm btn-glass" type="button">History</button>
+              <button id="btn-earn-daily-claim" class="btn btn-sm btn-gold" type="button">Claim</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Referral Bonus Card -->
+        <div class="glass-card task-card">
+          <div class="task-header">
+            <div class="feature-icon-box blue-box">
+              <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75" />
+              </svg>
+            </div>
+            <div class="task-meta">
+              <h3>Invite Friends (Demo Referral)</h3>
+              <p class="meta-subtext">Share your code to earn demo referral coins</p>
+            </div>
+            <span id="earn-ref-reward-badge" class="reward-pill">+100 Coins</span>
+          </div>
+          <div class="task-footer">
+            <span id="earn-ref-count-text" class="status-text">0 Referrals</span>
+            <button id="btn-open-referral-from-earn" class="btn btn-sm btn-glass" type="button">Invite &amp; History</button>
+          </div>
+        </div>
+
+        <!-- Special Admin Tasks -->
+        <div class="section-header-row mt-16">
+          <h3>Special Demo Tasks</h3>
+        </div>
+        <div id="special-tasks-list" class="stack-list">
+          <p class="empty-hint">Loading special tasks...</p>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW: LEADERBOARD ==================== -->
+      <section id="view-leaderboard" class="app-view" aria-label="Demo Leaderboard">
+        <div class="view-title-block">
+          <h2>Demo Leaderboard</h2>
+          <p class="meta-subtext">Client-submitted demo rankings (not tamper-proof without a backend).</p>
+        </div>
+
+        <div id="leaderboard-disabled-notice" class="glass-card hidden">
+          <p class="empty-hint">The leaderboard is currently disabled by the administrator.</p>
+        </div>
+
+        <div id="leaderboard-content">
+          <!-- Period Tabs -->
+          <div class="segmented-tabs" role="tablist" aria-label="Leaderboard timeframe">
+            <button class="seg-tab active" data-period="daily" type="button">Daily</button>
+            <button class="seg-tab" data-period="weekly" type="button">Weekly</button>
+            <button class="seg-tab" data-period="monthly" type="button">Monthly</button>
+            <button class="seg-tab" data-period="allTime" type="button">All Time</button>
+          </div>
+
+          <!-- Ranking Category Pills -->
+          <div class="pill-scroll-row" role="tablist" aria-label="Ranking category">
+            <button class="filter-pill active" data-category="coinsEarned" type="button">Top Earners</button>
+            <button class="filter-pill" data-category="referralsCount" type="button">Top Referrers</button>
+            <button class="filter-pill" data-category="tasksCompleted" type="button">Top Taskers</button>
+          </div>
+
+          <!-- Top 3 Podium -->
+          <div id="leaderboard-podium" class="podium-grid"></div>
+
+          <!-- Current User Rank Card -->
+          <div id="leaderboard-my-rank" class="glass-card my-rank-card">
+            <span>Your Rank: <strong id="my-rank-number">--</strong></span>
+            <span id="my-rank-metric" class="accent-gold">0 Demo Coins</span>
+          </div>
+
+          <!-- Full List -->
+          <div id="leaderboard-list" class="stack-list"></div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW: WALLET ==================== -->
+      <section id="view-wallet" class="app-view" aria-label="Demo Wallet">
+        <div class="demo-warning-banner">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10" />
+            <path d="M12 8v4m0 4h.01" stroke-linecap="round" />
+          </svg>
+          <span><strong>DEMO / NOT REAL MONEY:</strong> Withdrawals here test the UI flow only. No real money is sent.</span>
+        </div>
+
+        <!-- Wallet Balance Summary -->
+        <div class="glass-card wallet-summary-card">
+          <div class="wallet-col">
+            <span class="meta-subtext">Available Demo Coins</span>
+            <strong id="wallet-balance" class="wallet-big-num accent-gold">0</strong>
+          </div>
+          <div class="wallet-divider"></div>
+          <div class="wallet-col">
+            <span class="meta-subtext">Total Demo Earnings</span>
+            <strong id="wallet-total-earned" class="wallet-big-num accent-cyan">0</strong>
+          </div>
+        </div>
+
+        <!-- Rate Info -->
+        <div class="glass-card rate-info-row">
+          <div>
+            <span class="meta-subtext">Demo Rate</span>
+            <p id="wallet-rate-label">1,000 Demo Coins = ৳10</p>
+          </div>
+          <div class="text-right">
+            <span class="meta-subtext">Minimum Demo Request</span>
+            <p id="wallet-min-label">1,000 Coins</p>
+          </div>
+        </div>
+
+        <!-- Demo Withdrawal Form -->
+        <form id="withdrawal-form" class="glass-card form-card" novalidate>
+          <h3>Request Demo Withdrawal</h3>
+          <div class="form-group">
+            <label for="withdraw-method">Payment Method (Demo UI Only)</label>
+            <select id="withdraw-method" required>
+              <option value="bKash">bKash (Demo Test)</option>
+              <option value="Nagad">Nagad (Demo Test)</option>
+              <option value="Rocket">Rocket (Demo Test)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="withdraw-account">Demo Account / Test Number</label>
+            <input id="withdraw-account" type="text" inputmode="numeric" maxlength="20" placeholder="e.g. 01700000000 (Demo only)" required />
+            <small class="form-hint">Do not enter sensitive banking passwords or PINs.</small>
+          </div>
+
+          <div class="form-group">
+            <label for="withdraw-amount">Demo Coins Amount</label>
+            <input id="withdraw-amount" type="number" min="1" step="1" placeholder="Enter demo coins" required />
+            <small id="withdraw-calc-preview" class="form-hint accent-cyan">Estimated Illustrative Value: ৳0.00 (DEMO)</small>
+          </div>
+
+          <button id="btn-submit-withdrawal" class="btn btn-primary btn-full" type="submit">
+            Submit Demo Withdrawal Request
+          </button>
+        </form>
+
+        <!-- Wallet History Tabs -->
+        <div class="segmented-tabs mt-16">
+          <button id="tab-wallet-withdrawals" class="seg-tab active" type="button">Demo Withdrawals</button>
+          <button id="tab-wallet-transactions" class="seg-tab" type="button">Transactions</button>
+        </div>
+
+        <div id="wallet-withdrawals-list" class="stack-list"></div>
+        <div id="wallet-transactions-list" class="stack-list hidden"></div>
+      </section>
+
+      <!-- ==================== VIEW: PROFILE ==================== -->
+      <section id="view-profile" class="app-view" aria-label="User Profile">
+        <div class="glass-card profile-hero-card">
+          <img id="profile-avatar" class="avatar-lg" src="" alt="Profile avatar" />
+          <h2 id="profile-username">Demo User</h2>
+          <span id="profile-status-badge" class="status-pill status-active">Active Demo Account</span>
+        </div>
+
+        <div class="glass-card info-list-card">
+          <div class="info-row">
+            <span class="meta-subtext">Firebase UID</span>
+            <div class="info-val-wrap">
+              <code id="profile-uid" class="mono-code">--</code>
+              <button id="btn-copy-uid" class="mini-copy-btn" type="button" aria-label="Copy UID">Copy</button>
+            </div>
+          </div>
+          <div class="info-row">
+            <span class="meta-subtext">Telegram ID (Unverified)</span>
+            <span id="profile-tg-id">N/A</span>
+          </div>
+          <div class="info-row">
+            <span class="meta-subtext">Registered</span>
+            <span id="profile-created-at">--</span>
+          </div>
+          <div class="info-row">
+            <span class="meta-subtext">Total Demo Coins</span>
+            <strong id="profile-total-coins" class="accent-gold">0</strong>
+          </div>
+          <div class="info-row">
+            <span class="meta-subtext">Total Referrals</span>
+            <strong id="profile-referral-count">0</strong>
+          </div>
+        </div>
+
+        <div class="glass-card action-list-card">
+          <button id="btn-open-referral-from-profile" class="list-action-btn" type="button">
+            <span>Referral Program &amp; History</span>
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button id="btn-edit-display-name" class="list-action-btn" type="button">
+            <span>Edit Display Name</span>
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button id="btn-view-terms" class="list-action-btn" type="button">
+            <span>Terms of Demo Use</span>
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button id="btn-view-privacy" class="list-action-btn" type="button">
+            <span>Privacy Policy (Demo)</span>
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button id="btn-logout-demo" class="list-action-btn danger-text" type="button">
+            <span>Logout / Reset Demo Session</span>
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4m7 14l5-5-5-5m5 5H9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      </section>
+
+      <!-- ==================== SUB-VIEW: REFERRAL ==================== -->
+      <section id="view-referral" class="app-view" aria-label="Referral System">
+        <div class="subview-top-bar">
+          <button id="btn-referral-back" class="btn btn-sm btn-glass" type="button">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>Back</span>
+          </button>
+          <h2>Demo Referrals</h2>
+        </div>
+
+        <div class="glass-card">
+          <p class="meta-subtext">Your Demo Referral Code</p>
+          <div class="copy-box-row">
+            <code id="ref-my-code" class="ref-code-display">------</code>
+            <button id="btn-copy-ref-code" class="btn btn-sm btn-glass" type="button">Copy Code</button>
+          </div>
+          <p class="meta-subtext mt-12">Your Demo Referral Link</p>
+          <div class="copy-box-row">
+            <input id="ref-my-link" class="readonly-input" type="text" readonly />
+            <button id="btn-copy-ref-link" class="btn btn-sm btn-primary" type="button">Copy Link</button>
+          </div>
+          <p class="form-hint mt-8">Note: Referral identities cannot be securely verified without a trusted backend.</p>
+        </div>
+
+        <div class="stats-grid-3">
+          <div class="glass-card stat-mini-card">
+            <span class="stat-label">Total Refs</span>
+            <strong id="ref-stat-total" class="stat-value">0</strong>
+          </div>
+          <div class="glass-card stat-mini-card">
+            <span class="stat-label">Successful</span>
+            <strong id="ref-stat-success" class="stat-value accent-cyan">0</strong>
+          </div>
+          <div class="glass-card stat-mini-card">
+            <span class="stat-label">Per Referral</span>
+            <strong id="ref-stat-reward" class="stat-value accent-gold">100</strong>
+          </div>
+        </div>
+
+        <!-- Apply Referral Code Form (Hidden if already referred) -->
+        <form id="apply-referral-form" class="glass-card form-card">
+          <h3>Have a Demo Referral Code?</h3>
+          <div class="copy-box-row">
+            <input id="input-apply-ref-code" type="text" maxlength="20" placeholder="Enter friend's code" required />
+            <button id="btn-apply-ref-code" class="btn btn-sm btn-gold" type="submit">Apply</button>
+          </div>
+        </form>
+
+        <div class="section-header-row mt-16">
+          <h3>Referral History (Demo)</h3>
+        </div>
+        <div id="referral-history-list" class="stack-list">
+          <p class="empty-hint">No demo referrals yet.</p>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation (5 Custom SVG Items) -->
+    <nav id="bottom-nav" class="bottom-nav" aria-label="Primary Navigation">
+      <button class="nav-item active" data-view="home" type="button">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5.5v-6h-5v6H4a1 1 0 01-1-1v-9.5z" />
+        </svg>
+        <span>Home</span>
+      </button>
+
+      <button class="nav-item" data-view="earn" type="button">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
+        </svg>
+        <span>Earn</span>
+      </button>
+
+      <button class="nav-item" data-view="leaderboard" type="button">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8 21h8m-4-4v4m-5-8H4a1 1 0 01-1-1V7h4m10 6h3a1 1 0 001-1V7h-4M7 4h10v7a5 5 0 01-10 0V4z" />
+        </svg>
+        <span>Ranks</span>
+      </button>
+
+      <button class="nav-item" data-view="wallet" type="button">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <rect x="2" y="5" width="20" height="14" rx="2.5" />
+          <path stroke-linecap="round" d="M16 12h4" />
+        </svg>
+        <span>Wallet</span>
+      </button>
+
+      <button class="nav-item" data-view="profile" type="button">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <circle cx="12" cy="8" r="4" />
+          <path stroke-linecap="round" d="M4 20c0-3.8 3.6-6 8-6s8 2.2 8 6" />
+        </svg>
+        <span>Profile</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ==================== MODALS ==================== -->
+  <!-- Notifications Modal -->
+  <div id="modal-notifications" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-notif-title">
+    <div class="modal-sheet glass-card">
+      <div class="modal-header">
+        <h3 id="modal-notif-title">Notifications</h3>
+        <div class="btn-group-inline">
+          <button id="btn-mark-all-read" class="text-link-btn" type="button">Mark all read</button>
+          <button class="modal-close-btn" data-close-modal="modal-notifications" type="button" aria-label="Close">&times;</button>
+        </div>
+      </div>
+      <div id="notifications-list" class="modal-body stack-list"></div>
+    </div>
+  </div>
+
+  <!-- Edit Display Name Modal -->
+  <div id="modal-edit-name" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-name-title">
+    <div class="modal-sheet glass-card">
+      <div class="modal-header">
+        <h3 id="modal-name-title">Edit Display Name</h3>
+        <button class="modal-close-btn" data-close-modal="modal-edit-name" type="button" aria-label="Close">&times;</button>
+      </div>
+      <form id="form-edit-name" class="modal-body">
+        <div class="form-group">
+          <label for="input-new-display-name">Display Name</label>
+          <input id="input-new-display-name" type="text" minlength="2" maxlength="28" required />
+        </div>
+        <button class="btn btn-primary btn-full" type="submit">Save Name</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Daily Claim History Modal -->
+  <div id="modal-daily-history" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-daily-title">
+    <div class="modal-sheet glass-card">
+      <div class="modal-header">
+        <h3 id="modal-daily-title">Daily Bonus History (Demo)</h3>
+        <button class="modal-close-btn" data-close-modal="modal-daily-history" type="button" aria-label="Close">&times;</button>
+      </div>
+      <div id="daily-history-list" class="modal-body stack-list"></div>
+    </div>
+  </div>
+
+  <!-- Legal Modal (Terms / Privacy) -->
+  <div id="modal-legal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-legal-title">
+    <div class="modal-sheet glass-card">
+      <div class="modal-header">
+        <h3 id="modal-legal-title">Legal Notice</h3>
+        <button class="modal-close-btn" data-close-modal="modal-legal" type="button" aria-label="Close">&times;</button>
+      </div>
+      <div id="modal-legal-body" class="modal-body legal-text"></div>
+    </div>
+  </div>
+
+  <!-- App Entry Module (Replace with your hosted JS URL in Blogger) -->
+  <script type="module" src="app.js"></script>
+</body>
+</html>
